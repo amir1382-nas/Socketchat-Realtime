@@ -3,7 +3,18 @@ import socket
 from config import BUFFER_SIZE, ENCODING, MESSAGE_DELIMITER
 from utils import encode_message, MessageBuffer
 
+from config import (
+    BUFFER_SIZE,
+    ENCODING,
+    MESSAGE_DELIMITER,
+    MAX_MESSAGE_SIZE,
+)
 
+from utils import (
+    encode_message,
+    MessageBuffer,
+    MessageTooLargeError,
+)
 # ----------------------------------------
 # Helper function for TCP tests
 # ----------------------------------------
@@ -175,3 +186,101 @@ def test_tcp_send_and_receive_both_directions():
                 )
 
                 assert received_by_client == ["Hello Client"]
+
+# ----------------------------------------
+# 4. Maximum Message Size Tests
+# ----------------------------------------
+
+def test_encode_message_at_maximum_size():
+    """A message exactly at the maximum size should be accepted."""
+
+    message = "A" * MAX_MESSAGE_SIZE
+
+    result = encode_message(message)
+
+    assert len(result) == MAX_MESSAGE_SIZE + len(
+        MESSAGE_DELIMITER.encode(ENCODING)
+    )
+
+
+def test_encode_message_exceeding_maximum_size():
+    """A message larger than the maximum size should be rejected."""
+
+    message = "A" * (MAX_MESSAGE_SIZE + 1)
+
+    try:
+        encode_message(message)
+        assert False, "Expected MessageTooLargeError"
+    except MessageTooLargeError:
+        pass
+
+
+def test_persian_message_size_is_measured_in_bytes():
+    """Message size must be measured in UTF-8 bytes, not characters."""
+
+    message = "س" * 8192
+
+    assert len(message) == 8192
+    assert len(message.encode(ENCODING)) == MAX_MESSAGE_SIZE
+
+    result = encode_message(message)
+
+    assert result.startswith(message.encode(ENCODING))
+
+
+def test_oversized_persian_message_is_rejected():
+    """A Persian message exceeding the byte limit should be rejected."""
+
+    message = "س" * 8193
+
+    assert len(message) < MAX_MESSAGE_SIZE
+    assert len(message.encode(ENCODING)) > MAX_MESSAGE_SIZE
+
+    try:
+        encode_message(message)
+        assert False, "Expected MessageTooLargeError"
+    except MessageTooLargeError:
+        pass
+
+
+def test_receive_message_at_maximum_size():
+    """MessageBuffer should accept a message at the exact size limit."""
+
+    buffer = MessageBuffer()
+    message = "A" * MAX_MESSAGE_SIZE
+
+    result = buffer.feed(
+        message.encode(ENCODING) + MESSAGE_DELIMITER.encode(ENCODING)
+    )
+
+    assert result == [message]
+
+
+def test_receive_oversized_message():
+    """MessageBuffer should reject a message exceeding the size limit."""
+
+    buffer = MessageBuffer()
+    message = "A" * (MAX_MESSAGE_SIZE + 1)
+
+    try:
+        buffer.feed(
+            message.encode(ENCODING) + MESSAGE_DELIMITER.encode(ENCODING)
+        )
+        assert False, "Expected MessageTooLargeError"
+    except MessageTooLargeError:
+        pass
+
+
+def test_multiple_valid_messages_can_exceed_total_buffer_limit():
+    """Multiple valid messages should be accepted in one data chunk."""
+
+    buffer = MessageBuffer()
+
+    message1 = "A" * 10000
+    message2 = "B" * 10000
+
+    result = buffer.feed(
+        encode_message(message1) + encode_message(message2)
+    )
+
+    assert result == [message1, message2]
