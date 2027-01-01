@@ -1,3 +1,4 @@
+from typing import List
 from config import ENCODING, MESSAGE_DELIMITER
 
 
@@ -13,7 +14,7 @@ class MessageBuffer:
         self.buffer = bytearray()
         self.delimiter = MESSAGE_DELIMITER.encode(ENCODING)
 
-    def feed(self, data: bytes) -> list[str]:
+    def feed(self, data: bytes) -> List[str]:
         """Add received bytes and return all complete messages."""
         self.buffer.extend(data)
 
@@ -26,7 +27,10 @@ class MessageBuffer:
                 break
 
             message = bytes(self.buffer[:delimiter_index])
-            del self.buffer[:delimiter_index + len(self.delimiter)]
+
+            del self.buffer[
+                :delimiter_index + len(self.delimiter)
+            ]
 
             messages.append(message.decode(ENCODING))
 
