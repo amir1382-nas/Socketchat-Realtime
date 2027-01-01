@@ -1,24 +1,31 @@
 import socket
 import threading
 from config import HOST , PORT , BUFFER_SIZE
-from utils import encode_message , decode_message
+from utils import encode_message, MessageBuffer
 
 def handle_receive(conn: socket.socket, stop_event: threading.Event):
-    """thread dedicated to receiving messages from client."""
+    """Thread dedicated to receiving messages from client."""
+
+    message_buffer = MessageBuffer()
+
     try:
         while not stop_event.is_set():
             data = conn.recv(BUFFER_SIZE)
 
             if not data:
-                print("[SERVER] client disconnected.")
+                print("[SERVER] Client disconnected.")
                 stop_event.set()
                 break
 
-            messages = decode_message(data)
-            print(f"[CLIENT] {messages}")
+            messages = message_buffer.feed(data)
 
-    except Exception as e:
-        print(f"[SERVR] Receive Error: {e}")
+            for message in messages:
+                print(f"[CLIENT] {message}")
+
+    except OSError as e:
+        if not stop_event.is_set():
+            print(f"[SERVER] Receive Error: {e}")
+
         stop_event.set()
 
 
@@ -35,7 +42,7 @@ def start_server():
     print(f"[SERVER] connection accepted from {addr}")
 
     stop_event = threading.Event()
-    #start receiving threa
+    #start receiving thread
     receiver = threading.Thread(
         target=handle_receive,
         args=(conn, stop_event),
