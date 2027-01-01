@@ -1,7 +1,5 @@
 import socket
 
-from config import BUFFER_SIZE, ENCODING, MESSAGE_DELIMITER
-from utils import encode_message, MessageBuffer
 
 from config import (
     BUFFER_SIZE,
