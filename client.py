@@ -68,6 +68,5 @@ def start_client():
         sock.close()
         print("[CLIENT] Socket closed. Goodbye.")
 
-
 if __name__ == "__main__":
     start_client()
