@@ -67,6 +67,5 @@ def start_server():
         server_socket.close()
         print("[SERVER] closed all sockets. Byyyyye.")
 
-
 if __name__=="__main__":
     start_server()
