@@ -35,3 +35,4 @@ class MessageBuffer:
             messages.append(message.decode(ENCODING))
 
         return messages
+        
