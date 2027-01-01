@@ -65,6 +65,12 @@ def start_client():
 
     finally:
         stop_event.set()
+
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
         sock.close()
         print("[CLIENT] Socket closed. Goodbye.")
 
